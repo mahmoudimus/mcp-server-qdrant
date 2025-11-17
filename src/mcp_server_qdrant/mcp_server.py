@@ -269,6 +269,35 @@ class QdrantMCPServer(FastMCP):
             description=self.tool_settings.tool_hybrid_find_description,
         )
 
+        async def list_points(
+            ctx: Context,
+            collection_name: Annotated[
+                str | None, Field(description="The collection to list points from")
+            ] = None,
+            limit: Annotated[
+                int, Field(description="Maximum number of points to return")
+            ] = 10,
+            offset: Annotated[int, Field(description="Number of points to skip")] = 0,
+        ) -> list[str]:
+            """
+            List points in a collection with their IDs and content.
+            """
+            effective_collection = (
+                collection_name or self.qdrant_settings.collection_name
+            )
+            points = await self.qdrant_connector.list_points(
+                collection_name=effective_collection, limit=limit, offset=offset
+            )
+            if not points:
+                return ["No points found"]
+
+            results = [
+                f"Listing points from collection '{effective_collection}' (limit={limit}, offset={offset}):"
+            ]
+            for point_id, entry in points:
+                results.append(f"<point id='{point_id}'>{self.format_entry(entry)}</point>")
+            return results
+
         async def get_point(
             ctx: Context,
             point_id: Annotated[str, Field(description="The ID of the point to retrieve")],
@@ -352,6 +381,12 @@ class QdrantMCPServer(FastMCP):
 
             info = await self.qdrant_connector.get_collection_info(collection_name)
             return json.dumps(info, indent=2)
+
+        self.tool(
+            list_points,
+            name="qdrant-list-points",
+            description="List points in a collection with their IDs, content, and metadata (supports pagination)",
+        )
 
         self.tool(
             get_point,

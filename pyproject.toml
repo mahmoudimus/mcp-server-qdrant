@@ -12,6 +12,7 @@ dependencies = [
     "fastmcp>=2.7.0",
     "model2vec==0.6.0",
     "openai>=1.109.1",
+    "google-generativeai>=0.8.3",
 ]
 
 [build-system]
