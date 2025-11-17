@@ -75,6 +75,10 @@ class EmbeddingProviderSettings(BaseSettings):
         default=None,
         validation_alias="SPARSE_EMBEDDING_MODEL",
     )
+    gemini_api_key: str | None = Field(
+        default=None,
+        validation_alias="GEMINI_API_KEY",
+    )
 
 
 class FilterableField(BaseModel):
