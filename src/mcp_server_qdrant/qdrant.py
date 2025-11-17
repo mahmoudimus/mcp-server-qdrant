@@ -77,6 +77,48 @@ class QdrantConnector:
             },
         }
 
+    async def list_points(
+        self,
+        collection_name: str | None = None,
+        limit: int = 10,
+        offset: int = 0,
+    ) -> list[tuple[str, Entry]]:
+        """
+        List points in a collection with pagination.
+        :param collection_name: The name of the collection, optional.
+        :param limit: Maximum number of points to return.
+        :param offset: Number of points to skip.
+        :return: List of tuples containing (point_id, Entry).
+        """
+        collection_name = collection_name or self._default_collection_name
+        assert collection_name is not None
+
+        collection_exists = await self._client.collection_exists(collection_name)
+        if not collection_exists:
+            return []
+
+        try:
+            # Scroll through points with pagination
+            points, _ = await self._client.scroll(
+                collection_name=collection_name,
+                limit=limit,
+                offset=offset,
+                with_payload=True,
+                with_vectors=False,
+            )
+
+            results = []
+            for point in points:
+                entry = Entry(
+                    content=point.payload.get("document") or point.payload.get("text"),
+                    metadata=point.payload.get("metadata"),
+                )
+                results.append((str(point.id), entry))
+            return results
+        except Exception as e:
+            logger.error(f"Error listing points: {e}")
+            return []
+
     async def get_point(
         self, point_id: str, collection_name: str | None = None
     ) -> Entry | None:

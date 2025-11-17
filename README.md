@@ -66,11 +66,19 @@ It acts as a semantic memory layer on top of the Qdrant database.
      - `collection_name` (string, optional): Name of the collection
    - Returns: Confirmation message
 
-7. `qdrant-get-collections`
+7. `qdrant-list-points`
+   - List points in a collection with pagination
+   - Input:
+     - `collection_name` (string, optional): Name of the collection
+     - `limit` (int): Maximum number of points to return (default: 10)
+     - `offset` (int): Number of points to skip (default: 0)
+   - Returns: List of points with IDs, content, and metadata
+
+8. `qdrant-get-collections`
    - List all available collections in Qdrant
    - Returns: List of collection names
 
-8. `qdrant-get-collection-details`
+9. `qdrant-get-collection-details`
    - Get detailed information about a specific collection
    - Input:
      - `collection_name` (string): Name of the collection
@@ -88,13 +96,14 @@ The configuration of the server is done using environment variables:
 | `COLLECTION_NAMES`              | List of collection names for multiple collections support           | None                                                              |
 | `QDRANT_LOCAL_PATH`             | Path to the local Qdrant database (alternative to `QDRANT_URL`)     | None                                                              |
 | `QDRANT_READ_ONLY`              | Enable read-only mode (disables write operations)                   | `false`                                                           |
-| `EMBEDDING_PROVIDER`            | Embedding provider: "fastembed", "model2vec", or "oai_compat"       | `fastembed`                                                       |
+| `EMBEDDING_PROVIDER`            | Embedding provider: "fastembed", "model2vec", "oai_compat", or "gemini" | `fastembed`                                                       |
 | `EMBEDDING_MODEL`               | Name of the embedding model to use                                  | `sentence-transformers/all-MiniLM-L6-v2`                          |
 | `USE_UNNAMED_VECTORS`           | Use Qdrant's unnamed vector field instead of named vectors          | `false`                                                           |
 | `SPARSE_EMBEDDING_MODEL`        | Sparse embedding model for hybrid search                            | None                                                              |
 | `OAI_COMPAT_ENDPOINT`           | OpenAI-compatible API endpoint URL                                  | `https://api.openai.com/v1`                                       |
 | `OAI_COMPAT_API_KEY`            | API key for OpenAI-compatible endpoint                              | None                                                              |
 | `OAI_COMPAT_VEC_SIZE`           | Vector size override for OpenAI-compatible embeddings               | None (auto-detected)                                              |
+| `GEMINI_API_KEY`                | API key for Google Gemini embeddings                                | None                                                              |
 | `TOOL_STORE_DESCRIPTION`        | Custom description for the store tool                               | See default in [`settings.py`](src/mcp_server_qdrant/settings.py) |
 | `TOOL_FIND_DESCRIPTION`         | Custom description for the find tool                                | See default in [`settings.py`](src/mcp_server_qdrant/settings.py) |
 | `TOOL_HYBRID_FIND_DESCRIPTION`  | Custom description for the hybrid find tool                         | See default in [`settings.py`](src/mcp_server_qdrant/settings.py) |
@@ -237,6 +246,7 @@ The server supports multiple embedding providers:
 1. **FastEmbed** (default) - Local embedding models via [FastEmbed](https://qdrant.github.io/fastembed/)
 2. **Model2Vec** - Fast, lightweight static embeddings
 3. **OpenAI-compatible** - Any OpenAI-compatible API endpoint
+4. **Gemini** - Google's Gemini embedding models
 
 #### Using Model2Vec
 
@@ -267,6 +277,21 @@ EMBEDDING_MODEL="text-embedding-3-small" \
 OAI_COMPAT_API_KEY="your-api-key" \
 uvx mcp-server-qdrant
 ```
+
+#### Using Google Gemini Embeddings
+
+To use Google's Gemini embedding models:
+
+```shell
+QDRANT_URL="http://localhost:6333" \
+COLLECTION_NAME="my-collection" \
+EMBEDDING_PROVIDER="gemini" \
+EMBEDDING_MODEL="text-embedding-004" \
+GEMINI_API_KEY="your-gemini-api-key" \
+uvx mcp-server-qdrant
+```
+
+The Gemini provider supports text-embedding-004 (768 dimensions) and other Gemini embedding models.
 
 ### Using Unnamed Vectors
 
@@ -314,6 +339,32 @@ The server supports hybrid search combining dense and sparse vectors for improve
 
 - **RRF** (Reciprocal Rank Fusion) - Default method
 - **DBSF** (Distribution-Based Score Fusion) - Alternative fusion strategy
+
+## Docker Development
+
+### Using Docker Compose
+
+A `docker-compose.yml` file is provided for easy development:
+
+```shell
+make up     # Start containers
+make logs   # View logs
+make down   # Stop containers
+make clean  # Remove containers and volumes
+```
+
+The compose file connects to an external `qdrantnet` network. Make sure you have a Qdrant instance running on this network.
+
+### Makefile Commands
+
+The provided `Makefile` includes convenient shortcuts:
+
+- `make up` - Launch containers in detached mode
+- `make down` - Stop and remove containers
+- `make logs` - Stream logs from the mcp-server-qdrant service
+- `make ps` - Display active container status
+- `make rebuild` - Rebuild without cache
+- `make clean` - Terminate containers and remove volumes
 
 ## Support for other tools
 
